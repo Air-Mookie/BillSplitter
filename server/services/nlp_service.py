@@ -21,6 +21,11 @@ class NlpService:
     def __init__(self):
         # JSON 파일에서 매핑 데이터 로드
         self._dialect_map = self._load_json("dialect_map.json")
+        # 의도 분류 규칙 로드 (Task 4)
+        self._intent_rules = self._load_json("intent_rules.json")
+        # 유사어 매핑 로드 + 역방향 인덱스 생성 (Task 5)
+        self._synonyms = self._load_json("synonyms.json")
+        self._reverse_synonyms = self._build_reverse_synonyms()
 
     def _load_json(self, filename: str) -> dict:
         """JSON 데이터 파일 로드 — 파일 없으면 빈 dict 반환"""
@@ -52,3 +57,42 @@ class NlpService:
             result = result.replace(dialect, standard)
 
         return result
+
+    def classify_intent(self, text: str) -> str:
+        """
+        질문 의도 분류
+        - intent_rules.json의 키워드 매칭으로 의도 파악
+        - 환승_안내 > 도착_시간 > 정류장_확인 > 노선_검색 우선순위
+        - 아무것도 매칭 안 되면 "노선_검색" (가장 흔한 질문)
+        """
+        priority_order = ["환승_안내", "도착_시간", "정류장_확인", "노선_검색"]
+        for intent_name in priority_order:
+            rule = self._intent_rules.get(intent_name, {})
+            keywords = rule.get("keywords", [])
+            for keyword in keywords:
+                if keyword in text:
+                    return intent_name
+        return "노선_검색"
+
+    def _build_reverse_synonyms(self) -> dict:
+        """synonyms.json의 역방향 매핑 생성 — 유사어 → 표준 지명"""
+        reverse = {}
+        for standard, variations in self._synonyms.items():
+            # 표준 지명 자체도 매칭되도록 등록
+            reverse[standard] = standard
+            for variation in variations:
+                reverse[variation] = standard
+        return reverse
+
+    def match_synonym(self, word: str) -> "str | None":
+        """유사어를 표준 지명으로 변환 — 완전 일치만"""
+        return self._reverse_synonyms.get(word)
+
+    def extract_destination(self, text: str) -> "str | None":
+        """문장에서 목적지 추출 — 긴 키워드부터 먼저 매칭 (부분 포함 검색)"""
+        # 긴 키워드 우선 정렬로 부분 매칭 충돌 방지
+        sorted_keys = sorted(self._reverse_synonyms.keys(), key=len, reverse=True)
+        for keyword in sorted_keys:
+            if keyword in text:
+                return self._reverse_synonyms[keyword]
+        return None
