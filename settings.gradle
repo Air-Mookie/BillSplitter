@@ -1,0 +1,27 @@
+/**
+ * ============================================================
+ * ⚙️ settings.gradle — 프로젝트 구성 설정
+ * ============================================================
+ *
+ * Maven 저장소 위치와 포함할 모듈을 정의합니다.
+ * ============================================================
+ */
+
+pluginManagement {
+    repositories {
+        google()          // Google Maven (Android 라이브러리)
+        mavenCentral()    // Maven Central (일반 Java/Kotlin 라이브러리)
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "BillSplitter"
+include ':app'

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ============================================================
+    📋 AndroidManifest.xml — 앱 설정 매니페스트
+    ============================================================
+
+    [발표 포인트]
+    - CAMERA 권한: 영수증 촬영에 필요
+    - INTERNET 권한: 환율 API 호출에 필요
+    - FileProvider: 정산 결과 이미지를 다른 앱(카카오톡)과 공유할 때 사용
+    ============================================================
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 카메라 사용 권한 (영수증 촬영) -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- 인터넷 사용 권한 (환율 API 호출) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:name=".BillSplitterApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Bill-Splitter"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BillSplitter">
+
+        <!-- 메인 Activity (Single Activity Architecture) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.BillSplitter">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            FileProvider — 정산 결과 이미지 공유용
+            캐시 디렉토리에 저장된 이미지를 다른 앱에 안전하게 전달합니다.
+            (카카오톡, 메시지 등으로 공유할 때 사용)
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

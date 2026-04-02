@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python generate_report_pdf.py)",
+      "Bash(python -c \":*)",
+      "Bash(claude --version)",
+      "Bash(npm list:*)",
+      "Bash(where claude:*)",
+      "Bash(npm install:*)"
+    ]
+  }
+}

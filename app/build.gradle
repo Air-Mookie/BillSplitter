@@ -1,0 +1,195 @@
+/**
+ * ============================================================
+ * 📦 app/build.gradle — BillSplitter 앱 빌드 설정
+ * ============================================================
+ *
+ * [발표 포인트]
+ * 이 파일은 앱이 사용하는 모든 외부 라이브러리와
+ * 빌드 설정을 관리합니다.
+ *
+ * 주요 의존성:
+ * - Jetpack Compose (Material3) — 최신 선언형 UI
+ * - Google ML Kit OCR — On-device 텍스트 인식
+ * - CameraX — 카메라 제어
+ * - Room — 로컬 데이터베이스 (히스토리)
+ * - Retrofit + Moshi — 환율 API 네트워킹
+ * - Hilt — 의존성 주입
+ * - Coroutines + Flow — 비동기 처리
+ * ============================================================
+ */
+
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.google.dagger.hilt.android'
+    id 'kotlin-kapt'
+}
+
+android {
+    namespace 'com.hyeonsu.billsplitter'
+    compileSdk 35
+
+    // Gemini API 키를 BuildConfig에 포함 (local.properties에서 읽음)
+    // local.properties에 GEMINI_API_KEY=your_key_here 추가 필요
+    buildFeatures {
+        buildConfig true
+    }
+
+    defaultConfig {
+        applicationId "com.hyeonsu.billsplitter"
+        minSdk 26          // Android 8.0 이상 (CameraX, ML Kit 호환)
+        targetSdk 35       // 최신 Android 15 타겟
+        versionCode 1
+        versionName "1.0.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        // Gemini API 키 — local.properties에서 읽어 BuildConfig에 포함
+        // 소스코드에 API 키를 직접 넣지 않는 보안 패턴
+        def geminiKey = project.findProperty("GEMINI_API_KEY") ?: ""
+        buildConfigField "String", "GEMINI_API_KEY", "\"${geminiKey}\""
+
+        // Room 스키마 내보내기 위치 (마이그레이션 검증용)
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ["room.schemaLocation": "$projectDir/schemas".toString()]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true      // ProGuard로 코드 축소 (릴리즈 빌드)
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            minifyEnabled false
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        compose true        // Jetpack Compose 활성화
+    }
+
+    composeOptions {
+        // Compose Compiler 버전 — Kotlin 버전과 호환 필요
+        kotlinCompilerExtensionVersion '1.5.10'
+    }
+}
+
+dependencies {
+    // ══════════════════════════════════════
+    // 🎨 Jetpack Compose (선언형 UI 프레임워크)
+    // ══════════════════════════════════════
+    // BOM(Bill of Materials)으로 Compose 버전을 일괄 관리
+    implementation platform('androidx.compose:compose-bom:2024.10.00')
+    implementation 'androidx.compose.ui:ui'                  // 기본 UI 빌딩 블록
+    implementation 'androidx.compose.material3:material3'    // Material Design 3 컴포넌트
+    implementation 'androidx.compose.ui:ui-tooling-preview'  // Preview 지원
+    implementation 'androidx.compose.material:material-icons-extended' // 확장 아이콘 (CameraAlt, Receipt 등)
+    implementation 'androidx.activity:activity-compose:1.9.0'          // Activity에서 Compose 사용
+    implementation 'androidx.navigation:navigation-compose:2.7.7'      // Navigation Compose
+
+    // ── Compose 디버깅 도구 ──
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+
+    // ══════════════════════════════════════
+    // 📷 Google ML Kit OCR (On-device 텍스트 인식)
+    // ══════════════════════════════════════
+    // 네트워크 없이 기기에서 직접 텍스트를 인식하는 라이브러리
+    // 한국어, 일본어, 영어 별도 모델 사용
+    implementation 'com.google.mlkit:text-recognition:16.0.0'           // 영어(Latin)
+    implementation 'com.google.mlkit:text-recognition-korean:16.0.0'    // 한국어
+    implementation 'com.google.mlkit:text-recognition-japanese:16.0.0'  // 일본어
+
+    // ══════════════════════════════════════
+    // 🧠 OpenCV (컴퓨터 비전 — 이미지 전처리)
+    // ══════════════════════════════════════
+    // 영수증 이미지의 원근 보정, 이진화, 노이즈 제거에 사용
+    // getPerspectiveTransform으로 비스듬한 영수증을 정면 뷰로 변환
+    implementation 'org.opencv:opencv:4.9.0'
+
+    // ══════════════════════════════════════
+    // 📸 CameraX (카메라 제어 라이브러리)
+    // ══════════════════════════════════════
+    // Google이 만든 카메라 API 래퍼 — 기기별 호환성을 자동 처리
+    def camerax_version = "1.3.3"
+    implementation "androidx.camera:camera-core:$camerax_version"       // 코어 기능
+    implementation "androidx.camera:camera-camera2:$camerax_version"    // Camera2 구현
+    implementation "androidx.camera:camera-lifecycle:$camerax_version"  // Lifecycle 연동
+    implementation "androidx.camera:camera-view:$camerax_version"       // PreviewView
+
+    // ══════════════════════════════════════
+    // 💾 Room DB (로컬 데이터베이스)
+    // ══════════════════════════════════════
+    // SQLite를 추상화한 ORM — 정산 히스토리 저장에 사용
+    def room_version = "2.6.1"
+    implementation "androidx.room:room-runtime:$room_version"  // 런타임
+    implementation "androidx.room:room-ktx:$room_version"      // Coroutine + Flow 지원
+    kapt "androidx.room:room-compiler:$room_version"           // 컴파일 타임 코드 생성
+
+    // ══════════════════════════════════════
+    // 🌐 Networking (환율 API 통신)
+    // ══════════════════════════════════════
+    // Retrofit: HTTP API를 Kotlin 인터페이스로 변환
+    // Moshi: JSON 파싱 (Gson보다 가볍고 Kotlin 친화적)
+    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
+    implementation 'com.squareup.retrofit2:converter-moshi:2.9.0'
+    implementation 'com.squareup.moshi:moshi-kotlin:1.15.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // ══════════════════════════════════════
+    // 💉 Hilt (의존성 주입)
+    // ══════════════════════════════════════
+    // Dagger 기반 Android 전용 DI — @Inject 하나로 의존성 자동 주입
+    implementation 'com.google.dagger:hilt-android:2.51'
+    kapt 'com.google.dagger:hilt-compiler:2.51'
+    implementation 'androidx.hilt:hilt-navigation-compose:1.2.0'  // ViewModel Hilt 연동
+
+    // ══════════════════════════════════════
+    // ⚡ Coroutines (비동기 처리)
+    // ══════════════════════════════════════
+    // suspend 함수 + Flow로 비동기 코드를 동기처럼 깔끔하게 작성
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.0'  // ML Kit await() 지원
+
+    // ══════════════════════════════════════
+    // 🔄 Lifecycle (생명주기 관리)
+    // ══════════════════════════════════════
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0'  // ViewModel + Compose
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.7.0'    // collectAsState 등
+
+    // ══════════════════════════════════════
+    // 🤖 Gemini API (생성형 AI — LLM 파싱 보정)
+    // ══════════════════════════════════════
+    // Regex 파싱 실패 시 Gemini가 비정형 영수증을 AI로 파싱
+    // Retrofit으로 Gemini REST API 호출 (별도 SDK 불필요)
+    // API 키는 local.properties → BuildConfig로 안전 관리
+
+    // ══════════════════════════════════════
+    // 🧪 테스트
+    // ══════════════════════════════════════
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'io.mockk:mockk:1.13.9'                          // MockK — Kotlin 모킹
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation platform('androidx.compose:compose-bom:2024.10.00')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'       // Compose UI 테스트
+}
+
+// Hilt는 kapt를 사용하므로 에러 타입 수정 옵션 활성화
+kapt {
+    correctErrorTypes = true
+}

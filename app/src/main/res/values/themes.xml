@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기본 테마 — Compose에서 Material3 테마를 사용하므로 여기는 최소 설정 -->
+<resources>
+    <style name="Theme.BillSplitter" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Compose가 직접 테마를 관리하므로 ActionBar 제거 -->
+    </style>
+</resources>
