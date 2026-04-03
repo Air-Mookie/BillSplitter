@@ -3,14 +3,17 @@ package com.hyeonsu.billsplitter.di
 import android.content.Context
 import androidx.room.Room
 import com.hyeonsu.billsplitter.data.local.db.AppDatabase
+import com.hyeonsu.billsplitter.data.local.db.ExpenseDao
 import com.hyeonsu.billsplitter.data.local.db.ReceiptDao
 import com.hyeonsu.billsplitter.data.remote.ExchangeRateApi
 import com.hyeonsu.billsplitter.data.remote.GeminiApi
 import com.hyeonsu.billsplitter.data.repository.ExchangeRateRepositoryImpl
+import com.hyeonsu.billsplitter.data.repository.ExpenseRepositoryImpl
 import com.hyeonsu.billsplitter.data.repository.LlmRepositoryImpl
 import com.hyeonsu.billsplitter.data.repository.OcrRepositoryImpl
 import com.hyeonsu.billsplitter.data.repository.ReceiptRepositoryImpl
 import com.hyeonsu.billsplitter.domain.repository.ExchangeRateRepository
+import com.hyeonsu.billsplitter.domain.repository.ExpenseRepository
 import com.hyeonsu.billsplitter.domain.repository.LlmRepository
 import com.hyeonsu.billsplitter.domain.repository.OcrRepository
 import com.hyeonsu.billsplitter.domain.repository.ReceiptRepository
@@ -120,6 +123,16 @@ object AppModule {
     @Provides
     fun provideReceiptDao(db: AppDatabase): ReceiptDao = db.receiptDao()
 
+    /**
+     * ExpenseDao 인스턴스를 제공합니다.
+     *
+     * [발표 포인트]
+     * 가계부 기능의 데이터 접근 객체입니다.
+     * 월별 지출 조회, 카테고리별 합계 등의 쿼리를 수행합니다.
+     */
+    @Provides
+    fun provideExpenseDao(db: AppDatabase): ExpenseDao = db.expenseDao()
+
     // ──────────────────────────────────────────────────────────
     // Repository 바인딩 (인터페이스 ↔ 구현체 연결)
     // ──────────────────────────────────────────────────────────
@@ -221,4 +234,25 @@ object AppModule {
     @Singleton
     fun provideLlmRepository(api: GeminiApi): LlmRepository =
         LlmRepositoryImpl(api)
+
+    // ──────────────────────────────────────────────────────────
+    // Expense Repository 바인딩 (가계부 — 지출 기록)
+    // ──────────────────────────────────────────────────────────
+
+    /**
+     * ExpenseRepository 인터페이스의 구현체를 제공합니다.
+     *
+     * [발표 포인트]
+     * ExpenseRepository는 가계부 지출 데이터의 CRUD와
+     * 월별/카테고리별 집계를 추상화한 인터페이스입니다.
+     * ExpenseRepositoryImpl은 Room DAO를 사용하여 로컬 DB에
+     * 지출 데이터를 저장하고 Flow로 실시간 조회합니다.
+     *
+     * @param expenseDao Hilt가 주입하는 ExpenseDao 인스턴스
+     * @return ExpenseRepositoryImpl 인스턴스 (ExpenseRepository 타입으로 반환)
+     */
+    @Provides
+    @Singleton
+    fun provideExpenseRepository(expenseDao: ExpenseDao): ExpenseRepository =
+        ExpenseRepositoryImpl(expenseDao)
 }

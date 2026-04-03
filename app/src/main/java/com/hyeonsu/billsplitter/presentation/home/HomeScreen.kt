@@ -19,6 +19,7 @@ package com.hyeonsu.billsplitter.presentation.home
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Receipt
@@ -41,7 +42,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun HomeScreen(
     onStartNewSplit: () -> Unit,
-    onViewHistory: () -> Unit
+    onViewHistory: () -> Unit,
+    onViewBudget: () -> Unit = {}
 ) {
     Scaffold(
         // 상단 앱바: 앱 이름 표시
@@ -123,6 +125,31 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // ── 가계부 버튼 (영수증 OCR 자동 분류 가계부) ──
+            OutlinedButton(
+                onClick = onViewBudget,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.tertiary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccountBalanceWallet,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "가계부",
+                    fontSize = 16.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             // ── 정산 히스토리 버튼 ──
             OutlinedButton(
                 onClick = onViewHistory,
@@ -166,7 +193,8 @@ fun HomeScreen(
                     Text(
                         text = "• 영수증 OCR 자동 인식\n" +
                                "• 세금·팁 먹은 비율로 정확 분배\n" +
-                               "• 해외 영수증 환율 자동 변환",
+                               "• 해외 영수증 환율 자동 변환\n" +
+                               "• AI 자동 분류 가계부",
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 22.sp

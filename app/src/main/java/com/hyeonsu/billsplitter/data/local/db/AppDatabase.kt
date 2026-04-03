@@ -37,6 +37,7 @@ package com.hyeonsu.billsplitter.data.local.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.hyeonsu.billsplitter.data.local.db.entity.ExpenseEntity
 import com.hyeonsu.billsplitter.data.local.db.entity.MenuItemEntity
 import com.hyeonsu.billsplitter.data.local.db.entity.ReceiptEntity
 
@@ -56,8 +57,8 @@ import com.hyeonsu.billsplitter.data.local.db.entity.ReceiptEntity
  * - 프로덕션에서는 true로 변경하여 마이그레이션 테스트에 활용할 수 있다.
  */
 @Database(
-    entities = [ReceiptEntity::class, MenuItemEntity::class],  // DB에 포함할 테이블(Entity) 목록
-    version = 1,                                                // 스키마 버전 (마이그레이션 기준)
+    entities = [ReceiptEntity::class, MenuItemEntity::class, ExpenseEntity::class],
+    version = 2,                                                // v2: expenses 테이블 추가
     exportSchema = false                                        // 스키마 JSON 파일 내보내기 비활성화
 )
 @TypeConverters(Converters::class)  // List<String> ↔ JSON 변환기 등록
@@ -72,4 +73,10 @@ abstract class AppDatabase : RoomDatabase() {
      * @return [ReceiptDao] 영수증 및 메뉴 항목 CRUD 작업을 위한 DAO
      */
     abstract fun receiptDao(): ReceiptDao
+
+    /**
+     * 지출 기록 DAO를 반환한다.
+     * 가계부 기능의 품목별 지출 CRUD 및 월별 집계 쿼리를 제공한다.
+     */
+    abstract fun expenseDao(): ExpenseDao
 }

@@ -24,6 +24,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.hyeonsu.billsplitter.presentation.budget.BudgetScreen
 import com.hyeonsu.billsplitter.presentation.camera.CameraScreen
 import com.hyeonsu.billsplitter.presentation.history.HistoryScreen
 import com.hyeonsu.billsplitter.presentation.home.HomeScreen
@@ -50,6 +51,9 @@ sealed class Screen(val route: String) {
 
     /** 최종 결과 — 가중 분배 계산 결과 + 공유 */
     object Result : Screen("result")
+
+    /** 가계부 — 월별 지출 시각화 + 카테고리 분석 */
+    object Budget : Screen("budget")
 
     /** 정산 히스토리 — 과거 기록 리스트 */
     object History : Screen("history")
@@ -81,6 +85,10 @@ fun BillSplitterNavGraph(navController: NavHostController) {
                 onViewHistory = {
                     // "정산 히스토리" → 히스토리 리스트로 이동
                     navController.navigate(Screen.History.route)
+                },
+                onViewBudget = {
+                    // "가계부" → 월별 지출 시각화 화면으로 이동
+                    navController.navigate(Screen.Budget.route)
                 }
             )
         }
@@ -131,7 +139,14 @@ fun BillSplitterNavGraph(navController: NavHostController) {
             )
         }
 
-        // ── [6] 정산 히스토리 리스트 ──
+        // ── [6] 가계부 (월별 지출 시각화) ──
+        composable(Screen.Budget.route) {
+            BudgetScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // ── [7] 정산 히스토리 리스트 ──
         composable(Screen.History.route) {
             HistoryScreen(
                 onReceiptClick = { receiptId ->
@@ -141,7 +156,7 @@ fun BillSplitterNavGraph(navController: NavHostController) {
             )
         }
 
-        // ── [7] 히스토리 상세 ──
+        // ── [8] 히스토리 상세 ──
         composable(
             route = Screen.HistoryDetail.route,
             arguments = listOf(
