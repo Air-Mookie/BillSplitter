@@ -180,7 +180,7 @@ def draw_cover_page(canvas, doc):
     c.setFont("Malgun", 11)
     c.setFillColor(HexColor("#A0BAEE"))
     c.drawCentredString(w / 2, h * 0.59,
-        "OCR 영수증 인식 → 드래그 앤 드롭 메뉴 배분 → 세금·팁·환율 가중 분배")
+        "OCR 영수증 인식 → 스마트 정산 → AI 자동 분류 가계부")
 
     # 하단 정보
     c.setFont("MalgunBold", 13)
@@ -233,12 +233,13 @@ def build_pdf():
         "5. 기술 스택 및 선택 근거",
         "6. 핵심 알고리즘 — 가중 분배 공식",
         "7. 뼈대 코드 (핵심 발췌)",
-        "8. 차별화 분석 — 기존 앱과 비교",
-        "9. 에러 핸들링 & 엣지 케이스",
-        "10. 테스트 전략",
-        "11. 화면 흐름 & UI 설계",
-        "12. 14주 개발 로드맵",
-        "13. 완성도 평가 & 향후 발전 방향",
+        "8. 영수증 OCR 가계부 (자동 분류 + 시각화)",
+        "9. 차별화 분석 — 기존 앱과 비교",
+        "10. 에러 핸들링 & 엣지 케이스",
+        "11. 테스트 전략",
+        "12. 화면 흐름 & UI 설계",
+        "13. 14주 개발 로드맵",
+        "14. 완성도 평가 & 향후 발전 방향",
     ]
     for item in toc_items:
         story.append(Paragraph(item, S['toc_item']))
@@ -475,6 +476,7 @@ def build_pdf():
             ["Image", "Canvas API +\nFileProvider", "정산 결과 이미지 렌더링 → 카카오톡 공유"],
             ["Computer Vision", "OpenCV 4.9", "영수증 원근 보정 + 이진화 → OCR 인식률 향상"],
             ["Generative AI", "Gemini 2.0 Flash\n(REST API)", "Regex 실패 시 LLM 기반 비정형 영수증 파싱 보정"],
+            ["Auto Categorizer", "키워드 매핑\n(120+ 한국어)", "영수증 품목 → 8개 카테고리 자동 분류 (가계부)"],
         ],
         col_widths=[pw * 0.18, pw * 0.25, pw * 0.57]
     ))
@@ -831,9 +833,121 @@ def build_pdf():
     story.append(PageBreak())
 
     # ══════════════════════════════
-    # 8. 차별화 분석
+    # 8. 영수증 OCR 가계부 (자동 분류 + 시각화)
     # ══════════════════════════════
-    story.append(heading1("8. 차별화 분석 — 기존 앱과 비교"))
+    story.append(heading1("8. 영수증 OCR 가계부 (자동 분류 + 시각화)"))
+    story.append(hr())
+
+    story.append(body(
+        "<b>BillSplitter</b>는 단순 정산에서 끝나지 않습니다. "
+        "영수증 OCR로 인식한 개별 품목을 <b>8개 카테고리로 자동 분류</b>하고, "
+        "월별 지출을 <b>도넛 차트 + 카테고리 바</b>로 시각화하는 가계부 기능을 제공합니다."
+    ))
+    story.append(spacer(8))
+
+    story.append(heading2("8-1. 자동 분류 시스템 (AutoCategorizer)"))
+    story.append(body(
+        "120개 이상의 한국어 키워드를 매핑하여 영수증 품목명에서 카테고리를 자동 추론합니다. "
+        "예: '아메리카노' → 카페/음료, '김치찌개' → 식비, '택시' → 교통"
+    ))
+    story.append(spacer(4))
+
+    story.append(make_table(
+        ["카테고리", "아이콘", "키워드 예시", "차트 색상"],
+        [
+            ["식비", "🍚", "김치찌개, 비빔밥, 삼겹살, 치킨 ...", "#FF6B6B"],
+            ["카페/음료", "☕", "아메리카노, 라떼, 카푸치노 ...", "#FFA94D"],
+            ["교통", "🚌", "택시, 버스, 지하철, 주유 ...", "#51CF66"],
+            ["쇼핑", "🛍️", "의류, 신발, 가방, 악세사리 ...", "#339AF0"],
+            ["생활", "🏠", "세제, 휴지, 샴푸, 칫솔 ...", "#845EF7"],
+            ["여가", "🎬", "영화, 노래방, 볼링, 게임 ...", "#F06595"],
+            ["건강/의료", "🏥", "병원, 약국, 헬스, 진료 ...", "#20C997"],
+            ["기타", "📋", "분류 불가 항목", "#868E96"],
+        ],
+        col_widths=[pw * 0.15, pw * 0.1, pw * 0.5, pw * 0.25]
+    ))
+    story.append(spacer(8))
+
+    story.append(heading2("8-2. 핵심 코드 — AutoCategorizer"))
+    story.append(body_sm("util/AutoCategorizer.kt"))
+    code_lines_categorizer = [
+        "// 120+ 한국어 키워드 → 8개 카테고리 자동 매핑",
+        "object AutoCategorizer {",
+        "    // 카테고리별 키워드 맵 (키워드가 품목명에 포함되면 해당 카테고리)",
+        "    private val categoryKeywords: Map&lt;ExpenseCategory, List&lt;String&gt;&gt; = mapOf(",
+        "        FOOD to listOf(\"밥\", \"김치\", \"찌개\", \"비빔밥\", \"삼겹살\", ...),",
+        "        CAFE to listOf(\"커피\", \"아메리카노\", \"라떼\", \"카푸치노\", ...),",
+        "        TRANSPORT to listOf(\"택시\", \"버스\", \"지하철\", \"주유\", ...),",
+        "        // ... 나머지 카테고리",
+        "    )",
+        "",
+        "    fun categorize(itemName: String): ExpenseCategory {",
+        "        val lower = itemName.lowercase()",
+        "        // 키워드 매칭: 품목명에 키워드가 포함되면 해당 카테고리 반환",
+        "        for ((category, keywords) in categoryKeywords) {",
+        "            if (keywords.any { it in lower }) return category",
+        "        }",
+        "        return ExpenseCategory.OTHER  // 매칭 실패 시 기타",
+        "    }",
+        "}",
+    ]
+    for line in code_lines_categorizer:
+        story.append(code_line(line) if line.strip() else spacer(2))
+    story.append(spacer(8))
+
+    story.append(heading2("8-3. 가계부 화면 구성"))
+    story.append(body(
+        "Jetpack Compose + Canvas API로 도넛 차트를 직접 그려서 "
+        "외부 차트 라이브러리 없이 시각화를 구현했습니다."
+    ))
+    story.append(spacer(4))
+
+    story.append(make_table(
+        ["화면 요소", "구현 방식", "설명"],
+        [
+            ["월 선택", "◀ ▶ 네비게이션", "YearMonth 기반 이전/다음 월 이동"],
+            ["총 지출액", "primaryContainer 카드", "월 총액을 큰 숫자로 표시"],
+            ["카테고리 바", "Box + animateContentSize", "비율만큼 바 길이 동적 조절"],
+            ["도넛 차트", "Compose Canvas drawArc", "카테고리별 비율 호(arc)로 시각화"],
+            ["지출 내역", "LazyColumn + items", "품목명 + 카테고리 + 금액 리스트"],
+        ],
+        col_widths=[pw * 0.2, pw * 0.3, pw * 0.5]
+    ))
+    story.append(spacer(8))
+
+    story.append(heading2("8-4. 데이터 흐름"))
+    story.append(body(
+        "영수증 스캔 → OCR 인식 → 품목 자동 분류 → Room DB 저장 → "
+        "Flow로 실시간 UI 업데이트. "
+        "ViewModel에서 combine()으로 3개 Flow(총액, 카테고리 합계, 지출 내역)를 "
+        "하나의 UI 상태로 합성합니다."
+    ))
+    story.append(spacer(4))
+
+    code_lines_budget_vm = [
+        "// BudgetViewModel — 3개 Flow를 combine하여 실시간 UI 상태 합성",
+        "combine(",
+        "    expenseRepository.getMonthlyTotal(yearMonth),    // 월 총액",
+        "    expenseRepository.getCategorySummary(yearMonth), // 카테고리별 합계",
+        "    expenseRepository.getByMonth(yearMonth)          // 지출 내역 리스트",
+        ") { total, summary, expenses -&gt;",
+        "    BudgetUiState(",
+        "        monthlyTotal = total,",
+        "        categorySummary = summary,",
+        "        expenses = expenses,",
+        "        isLoading = false",
+        "    )",
+        "}.collect { state -&gt; _uiState.value = state }",
+    ]
+    for line in code_lines_budget_vm:
+        story.append(code_line(line) if line.strip() else spacer(2))
+
+    story.append(PageBreak())
+
+    # ══════════════════════════════
+    # 9. 차별화 분석
+    # ══════════════════════════════
+    story.append(heading1("9. 차별화 분석 — 기존 앱과 비교"))
     story.append(hr())
     story.append(make_table(
         ["기능", "토스/카카오", "Splitwise", "Bill-Splitter"],
@@ -859,9 +973,9 @@ def build_pdf():
     story.append(PageBreak())
 
     # ══════════════════════════════
-    # 9. 에러 핸들링
+    # 10. 에러 핸들링
     # ══════════════════════════════
-    story.append(heading1("9. 에러 핸들링 & 엣지 케이스"))
+    story.append(heading1("10. 에러 핸들링 & 엣지 케이스"))
     story.append(hr())
     story.append(body(
         "실제 서비스 품질을 결정하는 것은 핵심 기능이 아니라 <b>엣지 케이스 처리</b>입니다. "
@@ -884,9 +998,9 @@ def build_pdf():
     story.append(PageBreak())
 
     # ══════════════════════════════
-    # 10. 테스트 전략
+    # 11. 테스트 전략
     # ══════════════════════════════
-    story.append(heading1("10. 테스트 전략"))
+    story.append(heading1("11. 테스트 전략"))
     story.append(hr())
     story.append(make_table(
         ["테스트 유형", "대상", "도구"],
@@ -920,9 +1034,9 @@ def build_pdf():
     story.append(PageBreak())
 
     # ══════════════════════════════
-    # 11. 화면 흐름
+    # 12. 화면 흐름
     # ══════════════════════════════
-    story.append(heading1("11. 화면 흐름 & UI 설계"))
+    story.append(heading1("12. 화면 흐름 & UI 설계"))
     story.append(hr())
 
     flow_data = [
@@ -962,9 +1076,9 @@ def build_pdf():
     story.append(PageBreak())
 
     # ══════════════════════════════
-    # 12. 로드맵
+    # 13. 로드맵
     # ══════════════════════════════
-    story.append(heading1("12. 14주 개발 로드맵"))
+    story.append(heading1("13. 14주 개발 로드맵"))
     story.append(hr())
     story.append(make_table(
         ["주차", "마일스톤", "산출물"],
@@ -983,20 +1097,21 @@ def build_pdf():
     story.append(PageBreak())
 
     # ══════════════════════════════
-    # 13. 완성도 평가
+    # 14. 완성도 평가
     # ══════════════════════════════
-    story.append(heading1("13. 완성도 평가 & 향후 발전 방향"))
+    story.append(heading1("14. 완성도 평가 & 향후 발전 방향"))
     story.append(hr())
 
-    story.append(heading2("13-1. 현재 완성도"))
+    story.append(heading2("14-1. 현재 완성도"))
     story.append(make_table(
         ["평가 항목", "상태", "설명"],
         [
             ["아키텍처 설계", "완료", "Clean Architecture + MVVM 4계층 분리, Hilt DI"],
-            ["전체 뼈대 코드", "완료", "45개 Kotlin 파일 — 모든 레이어 코드 작성"],
+            ["전체 뼈대 코드", "완료", "53개 Kotlin 파일 — 모든 레이어 코드 작성"],
             ["핵심 비즈니스 로직", "완료", "가중 분배 공식, OCR 파싱, 환율 캐시"],
             ["3중 AI 파이프라인", "완료", "OpenCV 전처리 + ML Kit OCR + Gemini LLM 보정"],
-            ["UI 화면 (6개)", "완료", "Compose 기반 전체 화면 구현"],
+            ["OCR 가계부", "완료", "120+ 키워드 자동 분류 + 도넛 차트 + 월별 시각화"],
+            ["UI 화면 (7개)", "완료", "Compose 기반 전체 화면 구현 (가계부 포함)"],
             ["빌드 설정", "완료", "build.gradle, Manifest, ProGuard, 리소스"],
             ["에러 핸들링", "설계 완료", "7가지 엣지 케이스 코드 레벨 처리"],
             ["테스트 전략", "설계 완료", "Unit / Integration / UI / E2E 계획 수립"],
@@ -1006,7 +1121,7 @@ def build_pdf():
     ))
     story.append(spacer(10))
 
-    story.append(heading2("13-2. 향후 발전 방향"))
+    story.append(heading2("14-2. 향후 발전 방향"))
     story.append(bullet(
         "<b>OCR 정확도 고도화</b> — OpenCV 전처리 파라미터 튜닝 + "
         "ML Kit confidence 기반 저품질 라인 자동 재촬영 요청"
