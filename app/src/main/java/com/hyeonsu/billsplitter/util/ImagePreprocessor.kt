@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import org.opencv.android.Utils
 import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
+import com.hyeonsu.billsplitter.util.Constants.ImageProcessing as IP
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -101,7 +102,7 @@ class ImagePreprocessor @Inject constructor() {
         // "가우시안 블러는 이미지에서 고주파 성분(노이즈)을 제거하여
         //  후속 이진화 단계에서 깨끗한 결과를 얻을 수 있게 합니다."
         val blurred = Mat()
-        Imgproc.GaussianBlur(gray, blurred, Size(5.0, 5.0), 0.0)
+        Imgproc.GaussianBlur(gray, blurred, Size(IP.GAUSSIAN_BLUR_KERNEL_SIZE, IP.GAUSSIAN_BLUR_KERNEL_SIZE), 0.0)
 
         // ====================================================================
         // [4단계] 원근 보정 시도
@@ -138,11 +139,11 @@ class ImagePreprocessor @Inject constructor() {
         val binary = Mat()
         Imgproc.adaptiveThreshold(
             corrected, binary,
-            255.0,                              // 최대값 (백색)
-            Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C,  // 가우시안 가중 평균
-            Imgproc.THRESH_BINARY,               // 이진화 타입
-            15,                                  // 블록 크기 (15×15)
-            10.0                                 // C 상수
+            IP.ADAPTIVE_THRESHOLD_MAX,
+            Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C,
+            Imgproc.THRESH_BINARY,
+            IP.ADAPTIVE_THRESHOLD_BLOCK_SIZE,
+            IP.ADAPTIVE_THRESHOLD_C
         )
 
         // ====================================================================
@@ -195,7 +196,7 @@ class ImagePreprocessor @Inject constructor() {
         // Canny 엣지 검출 — 이미지에서 경계선(엣지)을 추출합니다
         // 75, 200: 하한/상한 임계값 → 이 범위의 그래디언트만 엣지로 인정
         val edges = Mat()
-        Imgproc.Canny(gray, edges, 75.0, 200.0)
+        Imgproc.Canny(gray, edges, IP.CANNY_LOWER_THRESHOLD, IP.CANNY_UPPER_THRESHOLD)
 
         // 윤곽선(Contour) 찾기
         val contours = mutableListOf<MatOfPoint>()
@@ -223,7 +224,7 @@ class ImagePreprocessor @Inject constructor() {
             Imgproc.approxPolyDP(
                 MatOfPoint2f(*contour.toArray()),
                 approx,
-                0.02 * perimeter,  // epsilon: 둘레의 2%
+                IP.CONTOUR_APPROX_EPSILON_RATIO * perimeter,
                 true               // closed: 폐곡선
             )
 
@@ -234,7 +235,7 @@ class ImagePreprocessor @Inject constructor() {
                 // 최소 면적 검증 — 너무 작은 사각형은 영수증이 아님
                 // 전체 이미지의 10% 이상이어야 영수증으로 인정
                 val area = Imgproc.contourArea(approx)
-                if (area < gray.rows() * gray.cols() * 0.1) continue
+                if (area < gray.rows() * gray.cols() * IP.MIN_CONTOUR_AREA_RATIO) continue
 
                 // 원근 변환 수행
                 return applyPerspectiveTransform(gray, points)

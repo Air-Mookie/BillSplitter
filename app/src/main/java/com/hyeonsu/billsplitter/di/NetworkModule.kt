@@ -12,6 +12,7 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import com.hyeonsu.billsplitter.util.Constants
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -100,8 +101,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)  // 연결 타임아웃: 10초
-        .readTimeout(10, TimeUnit.SECONDS)     // 읽기 타임아웃: 10초
+        .connectTimeout(Constants.Network.CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(Constants.Network.READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     // ──────────────────────────────────────────────────────────
@@ -133,7 +134,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit = Retrofit.Builder()
-        .baseUrl("https://open.er-api.com/")                    // 환율 API 베이스 URL
+        .baseUrl(Constants.Network.EXCHANGE_RATE_BASE_URL)
         .client(okHttpClient)                                    // HTTP 클라이언트 설정
         .addConverterFactory(MoshiConverterFactory.create(moshi)) // JSON 변환기 설정
         .build()
@@ -186,7 +187,7 @@ object NetworkModule {
     @Named("gemini")
     fun provideGeminiRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
         Retrofit.Builder()
-            .baseUrl("https://generativelanguage.googleapis.com/")
+            .baseUrl(Constants.Network.GEMINI_BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

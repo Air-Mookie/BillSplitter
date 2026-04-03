@@ -33,6 +33,7 @@ package com.hyeonsu.billsplitter.data.repository
 
 import com.hyeonsu.billsplitter.data.remote.ExchangeRateApi
 import com.hyeonsu.billsplitter.domain.repository.ExchangeRateRepository
+import com.hyeonsu.billsplitter.util.Constants
 import javax.inject.Inject
 
 /**
@@ -58,7 +59,7 @@ class ExchangeRateRepositoryImpl @Inject constructor(
      * 30분이 지나면 캐시를 무효화하고 새로운 환율을 가져온다.
      * 30분은 일반적인 식사 정산 시간을 고려한 적절한 간격이다.
      */
-    private val CACHE_DURATION = 30 * 60 * 1000L  // 30분 = 1,800,000ms
+    private val CACHE_DURATION = Constants.ExchangeRate.CACHE_DURATION_MS
 
     /**
      * 두 통화 간 환율을 조회한다.
@@ -130,12 +131,8 @@ class ExchangeRateRepositoryImpl @Inject constructor(
      * @return 대략적 환율 값
      */
     private fun getFallbackRate(from: String, to: String): Double {
-        // 주요 통화 → KRW 대략적 환율 (2024년 기준 근사값)
-        val toKRW = mapOf(
-            "USD" to 1380.0,   // 1 USD ≈ 1,380 KRW
-            "JPY" to 9.2,      // 1 JPY ≈ 9.2 KRW
-            "EUR" to 1500.0    // 1 EUR ≈ 1,500 KRW
-        )
+        // 주요 통화 → KRW 대략적 환율 (Constants에서 관리)
+        val toKRW = Constants.ExchangeRate.FALLBACK_RATES_TO_KRW
 
         return when {
             // 목표가 KRW인 경우: 직접 매핑 (예: USD → KRW = 1380.0)

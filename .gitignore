@@ -1,0 +1,35 @@
+# Android/Gradle
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+app/build/
+app/release/
+
+# Kotlin/Java
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+*.swp
+*~
+
+# API Keys
+local.properties
+*.keystore
+*.jks
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Claude
+.claude/

@@ -63,7 +63,7 @@ class PreferencesManager @Inject constructor(
      * MODE_PRIVATE: 이 앱에서만 접근 가능 (다른 앱은 읽을 수 없음).
      */
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("billsplitter_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences(com.hyeonsu.billsplitter.util.Constants.Storage.PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     // ── 다크 모드 설정 ─────────────────────────────────────────────────────
 

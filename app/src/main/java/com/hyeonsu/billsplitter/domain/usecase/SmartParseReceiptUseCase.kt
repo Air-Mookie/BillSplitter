@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.hyeonsu.billsplitter.domain.model.*
 import com.hyeonsu.billsplitter.domain.repository.LlmRepository
 import com.hyeonsu.billsplitter.domain.repository.OcrRepository
+import com.hyeonsu.billsplitter.util.Constants
 import com.hyeonsu.billsplitter.util.ImagePreprocessor
 import com.hyeonsu.billsplitter.util.ReceiptParser
 import javax.inject.Inject
@@ -58,8 +59,8 @@ class SmartParseReceiptUseCase @Inject constructor(
     // → 2개 이상 추출되면 Regex 성공으로 판단
     // → 1개 이하면 비정형 영수증일 가능성이 높으므로 LLM에 위임
     companion object {
-        private const val MIN_ITEMS_THRESHOLD = 2
-        private const val LLM_CONFIDENCE_THRESHOLD = 0.7
+        private const val MIN_ITEMS_THRESHOLD = Constants.Parsing.MIN_ITEMS_THRESHOLD
+        private const val LLM_CONFIDENCE_THRESHOLD = Constants.Parsing.LLM_CONFIDENCE_THRESHOLD
     }
 
     /**

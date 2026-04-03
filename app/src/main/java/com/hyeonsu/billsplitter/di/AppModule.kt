@@ -14,6 +14,7 @@ import com.hyeonsu.billsplitter.domain.repository.ExchangeRateRepository
 import com.hyeonsu.billsplitter.domain.repository.LlmRepository
 import com.hyeonsu.billsplitter.domain.repository.OcrRepository
 import com.hyeonsu.billsplitter.domain.repository.ReceiptRepository
+import com.hyeonsu.billsplitter.util.Constants
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -91,7 +92,7 @@ object AppModule {
         Room.databaseBuilder(
             context,                  // Application Context
             AppDatabase::class.java,  // 데이터베이스 추상 클래스
-            "billsplitter_db"         // 데이터베이스 파일명
+            Constants.Storage.DATABASE_NAME
         ).build()
 
     // ──────────────────────────────────────────────────────────
