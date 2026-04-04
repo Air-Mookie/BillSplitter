@@ -366,7 +366,7 @@ def build_pdf():
             ["Tax 가중 분배", "영수증의 세금 총액을 개인별 소계 비율로 정확히 나눔"],
             ["실시간 환율 변환", "ExchangeRate API → 외화 금액을 KRW로 자동 변환"],
             ["해외카드 수수료 반영", "Visa/Master 1.0% + 국제브랜드 0.2% 등 커스텀 수수료율 적용"],
-            ["통화 자동 감지", "OCR에서 $, \\u00a5, \\u20ac 기호 감지 → 해당 통화 모드 자동 전환"],
+            ["통화 자동 감지", "OCR에서 $, ¥, € 기호 감지 → 해당 통화 모드 자동 전환"],
         ],
         col_widths=[pw * 0.3, pw * 0.7]
     ))
@@ -603,7 +603,7 @@ def build_pdf():
     story.append(heading2("7-1. CalculateSplitUseCase (앱의 심장)"))
     story.append(body_sm("domain/usecase/CalculateSplitUseCase.kt"))
     story.append(body_sm(
-        "[발표 포인트] 이 클래스가 N빵 앱과의 결정적 차별점입니다. "
+        "이 클래스가 N빵 앱과의 결정적 차별점입니다. "
         "비싼 메뉴를 먹은 사람이 세금과 팁도 비례하여 더 많이 부담하므로, "
         "모든 참가자가 공정하다고 느낄 수 있습니다."
     ))
@@ -677,7 +677,7 @@ def build_pdf():
         "                converted * (1 + cardFeePercent / 100.0)",
         "            } else totalInOriginal",
         "",
-        "            // [발표 포인트] ceil 올림 이유: 내림하면 합산 시 부족분 발생",
+        "            // ceil 올림 이유: 내림하면 합산 시 부족분 발생",
         "            SplitResult(",
         "                ...",
         "                totalInKRW = ceil(totalInKRW).toLong().toDouble()",
@@ -693,7 +693,7 @@ def build_pdf():
     story.append(heading2("7-2. ReceiptParser (OCR 파싱 엔진)"))
     story.append(body_sm("util/ReceiptParser.kt"))
     story.append(body_sm(
-        "[발표 포인트] 싱글톤(object) 패턴으로 상태 없는 순수 파싱 로직을 구현했습니다. "
+        "싱글톤(object) 패턴으로 상태 없는 순수 파싱 로직을 구현했습니다. "
         "정규표현식으로 다양한 영수증 형식(한국·미국·일본)을 지원하고, "
         "세금/할인/합계를 자동으로 분리하여 메뉴 항목만 정확하게 추출합니다."
     ))
@@ -701,11 +701,11 @@ def build_pdf():
         "object ReceiptParser {",
         "",
         "    // [가격 추출 정규표현식] 다국어 통화 기호 + 숫자 패턴 매칭",
-        "    // 매칭 예: \"$12.99\", \"\\u00a51,280\", \"\\u20a915,000\", \"15,000원\"",
-        "    // [$\\u00a5\\u20ac\\u20a9]? → 통화 기호 (선택적, 0~1개)",
+        "    // 매칭 예: \"$12.99\", \"¥1,280\", \"₩15,000\", \"15,000원\"",
+        "    // [$¥€₩]? → 통화 기호 (선택적, 0~1개)",
         "    // (\\d{1,3}...) → 숫자 캡처 그룹 (천 단위 콤마/소수점 포함)",
         "    private val PRICE_REGEX = Regex(",
-        "        \"\"\"[$\\u00a5\\u20ac\\u20a9]?\\s*(\\d{1,3}(?:[,.]?\\d{3})*(?:\\.\\d{1,2})?)\"\"\"",
+        "        \"\"\"[$¥€₩]?\\s*(\\d{1,3}(?:[,.]?\\d{3})*(?:\\.\\d{1,2})?)\"\"\"",
         "    )",
         "",
         "    // [세금/합계 키워드] 메뉴가 아닌 부가 정보 라인 식별용",
@@ -733,11 +733,11 @@ def build_pdf():
         "            if (text.length &lt; 2) continue  // 2자 미만 스킵",
         "",
         "            // Step 1: 통화 기호 자동 감지",
-        "            // $ → USD, \\u00a5/円 → JPY, \\u20ac → EUR",
+        "            // $ → USD, ¥/円 → JPY, € → EUR",
         "            when {",
         "                text.contains(\"$\") -&gt; detectedCurrency = Currency.USD",
-        "                text.contains(\"\\u00a5\") -&gt; detectedCurrency = Currency.JPY",
-        "                text.contains(\"\\u20ac\") -&gt; detectedCurrency = Currency.EUR",
+        "                text.contains(\"¥\") -&gt; detectedCurrency = Currency.JPY",
+        "                text.contains(\"€\") -&gt; detectedCurrency = Currency.EUR",
         "            }",
         "",
         "            // Step 2: 할인 라인 분리 → 메뉴로 처리하지 않음",
@@ -764,7 +764,7 @@ def build_pdf():
         "        return ParseResult(menuItems, detectedTax, ...)",
         "    }",
         "",
-        "    // [가격 추출 헬퍼] \"\\u20a94,500\" → 4500.0, \"$12.99\" → 12.99",
+        "    // [가격 추출 헬퍼] \"₩4,500\" → 4500.0, \"$12.99\" → 12.99",
         "    private fun extractPrice(text: String): Double? =",
         "        PRICE_REGEX.find(text)?.groupValues?.get(1)",
         "            ?.replace(\",\", \"\")?.toDoubleOrNull()",
@@ -777,7 +777,7 @@ def build_pdf():
     story.append(heading2("7-3. ExchangeRateRepositoryImpl (환율 캐시)"))
     story.append(body_sm("data/repository/ExchangeRateRepositoryImpl.kt"))
     story.append(body_sm(
-        "[발표 포인트] 3단계 환율 조회 전략을 구현했습니다: "
+        "3단계 환율 조회 전략을 구현했습니다: "
         "1순위 메모리 캐시(30분) → 2순위 API 호출 → 3순위 하드코딩 fallback. "
         "해외에서 데이터 없이도 정산이 가능하도록 오프라인 대비를 했습니다."
     ))
