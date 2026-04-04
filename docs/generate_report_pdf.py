@@ -599,18 +599,38 @@ def build_pdf():
     # ══════════════════════════════
     story.append(heading1("7. 뼈대 코드 (핵심 발췌)"))
     story.append(hr())
-
-    story.append(heading2("7-1. CalculateSplitUseCase (앱의 심장)"))
-    story.append(body_sm("domain/usecase/CalculateSplitUseCase.kt"))
-    story.append(body_sm(
-        "이 클래스가 N빵 앱과의 결정적 차별점입니다. "
-        "비싼 메뉴를 먹은 사람이 세금과 팁도 비례하여 더 많이 부담하므로, "
-        "모든 참가자가 공정하다고 느낄 수 있습니다."
+    story.append(body(
+        "이 섹션에서는 BillSplitter의 핵심 비즈니스 로직 3가지를 코드와 함께 설명합니다. "
+        "각 코드는 실제 앱에서 동작하는 핵심 부분만 발췌한 것이며, "
+        "주석으로 단계별 처리 과정을 표시했습니다."
     ))
+    story.append(spacer(8))
+
+    story.append(heading2("7-1. CalculateSplitUseCase — 가중 분배 계산기"))
+    story.append(body_sm("domain/usecase/CalculateSplitUseCase.kt"))
+    story.append(spacer(4))
+    story.append(body(
+        "<b>무엇을 하는 코드인가?</b><br/>"
+        "영수증의 메뉴, 세금, 팁, 할인을 받아서 각 참가자가 '자기가 먹은 비율'만큼 "
+        "공정하게 분담금을 계산해주는 클래스입니다."
+    ))
+    story.append(spacer(2))
+    story.append(body(
+        "<b>왜 이렇게 짰는가?</b><br/>"
+        "기존 N빵 앱은 총액을 사람 수로 단순 나눕니다. "
+        "하지만 한 명이 8,000원짜리 파스타를 시키고 다른 사람이 45,000원짜리 스테이크를 시켰다면 "
+        "N빵은 불공정합니다. 이 코드는 <b>'내 소계 / 전체 소계'</b> 비율을 구해서 "
+        "세금·팁·할인까지 비례 배분합니다."
+    ))
+    story.append(spacer(2))
+    story.append(body(
+        "<b>처리 흐름 (5단계):</b><br/>"
+        "① 참가자별 소계 계산 → ② 세금/팁/할인 총액 결정 → "
+        "③ 환율 조회 (해외 영수증) → ④ 비율에 따라 세금/팁/할인 분배 → "
+        "⑤ 원화 변환 + 카드수수료 적용 + 올림 처리"
+    ))
+    story.append(spacer(4))
     code_lines_calc = [
-        "// [N빵 vs 가중분배 비교]",
-        "// N빵: 총액 100,000원 / 4명 = 1인당 25,000원 (불공정)",
-        "// 가중분배: 스테이크(50,000) 먹은 사람 → 세금/팁도 비례하여 더 부담",
         "class CalculateSplitUseCase @Inject constructor(",
         "    private val exchangeRateRepository: ExchangeRateRepository",
         ") {",
@@ -690,13 +710,31 @@ def build_pdf():
         story.append(code_line(line) if line.strip() else spacer(2))
     story.append(spacer(8))
 
-    story.append(heading2("7-2. ReceiptParser (OCR 파싱 엔진)"))
+    story.append(heading2("7-2. ReceiptParser — OCR 텍스트 파싱 엔진"))
     story.append(body_sm("util/ReceiptParser.kt"))
-    story.append(body_sm(
-        "싱글톤(object) 패턴으로 상태 없는 순수 파싱 로직을 구현했습니다. "
-        "정규표현식으로 다양한 영수증 형식(한국·미국·일본)을 지원하고, "
-        "세금/할인/합계를 자동으로 분리하여 메뉴 항목만 정확하게 추출합니다."
+    story.append(spacer(4))
+    story.append(body(
+        "<b>무엇을 하는 코드인가?</b><br/>"
+        "ML Kit OCR이 인식한 텍스트 줄(line)들을 분석해서 "
+        "'메뉴명+가격', '세금', '할인'으로 분류하는 파서입니다. "
+        "영수증에는 메뉴 외에도 매장 주소, 전화번호, 합계 등 불필요한 정보가 많은데, "
+        "이 코드가 메뉴 항목만 정확하게 골라냅니다."
     ))
+    story.append(spacer(2))
+    story.append(body(
+        "<b>왜 이렇게 짰는가?</b><br/>"
+        "영수증 형식은 나라와 가게마다 천차만별입니다. "
+        "정규표현식(Regex)으로 $, ¥, €, ₩ 등 다국어 통화 기호와 가격 패턴을 매칭하고, "
+        "세금/할인 키워드(tax, 부가세, 消費税 등)를 필터링하여 메뉴만 남깁니다."
+    ))
+    story.append(spacer(2))
+    story.append(body(
+        "<b>처리 흐름 (4단계):</b><br/>"
+        "OCR 텍스트 라인 수신 → ① 통화 기호 감지($→USD) → "
+        "② 할인 라인 분리(할인, coupon 등) → ③ 세금/합계 라인 분리(tax, 부가세 등) → "
+        "④ 남은 라인에서 메뉴명+가격 추출"
+    ))
+    story.append(spacer(4))
     code_lines_parser = [
         "object ReceiptParser {",
         "",
@@ -774,13 +812,26 @@ def build_pdf():
         story.append(code_line(line) if line.strip() else spacer(2))
     story.append(spacer(8))
 
-    story.append(heading2("7-3. ExchangeRateRepositoryImpl (환율 캐시)"))
+    story.append(heading2("7-3. ExchangeRateRepositoryImpl — 3단계 환율 조회"))
     story.append(body_sm("data/repository/ExchangeRateRepositoryImpl.kt"))
-    story.append(body_sm(
-        "3단계 환율 조회 전략을 구현했습니다: "
-        "1순위 메모리 캐시(30분) → 2순위 API 호출 → 3순위 하드코딩 fallback. "
-        "해외에서 데이터 없이도 정산이 가능하도록 오프라인 대비를 했습니다."
+    story.append(spacer(4))
+    story.append(body(
+        "<b>무엇을 하는 코드인가?</b><br/>"
+        "해외 영수증의 외화 금액을 원화(KRW)로 변환하기 위해 "
+        "실시간 환율을 조회하는 저장소입니다. "
+        "네트워크가 안 되는 해외 환경(비행기 모드 등)에서도 "
+        "정산이 가능하도록 3단계 안전장치를 설계했습니다."
     ))
+    story.append(spacer(2))
+    story.append(body(
+        "<b>3단계 전략:</b><br/>"
+        "① <b>메모리 캐시</b> — 30분 이내에 같은 통화 조회 시 API 호출 없이 즉시 반환 "
+        "(식사 중 반복 조회 최적화)<br/>"
+        "② <b>API 호출</b> — open.er-api.com에서 실시간 환율 가져옴<br/>"
+        "③ <b>오프라인 Fallback</b> — 네트워크 실패 시 하드코딩된 대략 환율 사용 "
+        "(USD=1,380원, JPY=9.2원 등). UI에 '대략적 환율' 경고 표시"
+    ))
+    story.append(spacer(4))
     code_lines_rate = [
         "class ExchangeRateRepositoryImpl @Inject constructor(",
         "    private val api: ExchangeRateApi  // Hilt가 Retrofit 클라이언트 주입",
